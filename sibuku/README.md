@@ -1,59 +1,81 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SiBuku — Katalog Buku Perpustakaan
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Studi kasus **Modul 7: Dasar Laravel** (mata kuliah Pemrograman Platform Web).
+Aplikasi katalog buku sederhana berbasis Laravel 12 dan MySQL, dikerjakan bertahap sampai **Tahap 6: Edit, Hapus, dan Route Model Binding**.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Dashboard**: jumlah judul buku, total eksemplar, dan judul dengan stok nol.
+- **Data Buku**: daftar buku dari MySQL, urut judul, 5 buku per halaman.
+- **Tambah Buku**: form dengan validasi Form Request (`SimpanBukuRequest`).
+  - Kode dinormalisasi ke huruf kapital, hanya huruf, angka, dan tanda hubung, serta harus unik.
+  - Kategori harus dari daftar, tahun 1900 sampai tahun depan, stok 0–99999.
+  - Input lama tetap terisi saat validasi gagal (`old()`), dan semua form memakai `@csrf`.
+- **Edit Buku**: memakai form yang sama, dan kode milik buku itu sendiri tidak dianggap duplikat.
+- **Hapus Buku**: lewat method `DELETE` dengan konfirmasi.
+- **Route Model Binding**: ID buku yang tidak ada otomatis menghasilkan 404.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Teknologi
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.4, Laravel 12
+- MySQL / MariaDB (XAMPP)
+- Blade, Eloquent ORM, Migration, Seeder
 
-## Learning Laravel
+## Cara Menjalankan
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+1. Clone repositori lalu pasang dependensi:
+   ```
+   composer install
+   ```
+2. Buat database dan user MySQL (misalnya lewat phpMyAdmin):
+   ```sql
+   CREATE DATABASE db_sibuku CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'sibuku_app'@'127.0.0.1' IDENTIFIED BY 'isi_password_anda';
+   GRANT ALL PRIVILEGES ON db_sibuku.* TO 'sibuku_app'@'127.0.0.1';
+   ```
+3. Salin `.env.example` menjadi `.env`, isi `DB_PASSWORD`, lalu buat kunci aplikasi:
+   ```
+   copy .env.example .env
+   php artisan key:generate
+   ```
+4. Buat tabel dan isi data awal:
+   ```
+   php artisan migrate
+   php artisan db:seed --class=BukuSeeder
+   ```
+5. Jalankan server lalu buka `http://127.0.0.1:8000`:
+   ```
+   php artisan serve
+   ```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Peta Route
 
-## Laravel Sponsors
+| Method | URI | Nama | Controller |
+|---|---|---|---|
+| GET | `/` | dashboard | `DashboardController` |
+| GET | `/buku` | buku.index | `BukuController@index` |
+| GET | `/buku/create` | buku.create | `BukuController@create` |
+| POST | `/buku` | buku.store | `BukuController@store` |
+| GET | `/buku/{buku}/edit` | buku.edit | `BukuController@edit` |
+| PUT/PATCH | `/buku/{buku}` | buku.update | `BukuController@update` |
+| DELETE | `/buku/{buku}` | buku.destroy | `BukuController@destroy` |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+![Hasil php artisan route:list --path=buku](docs/route-list.png)
 
-### Premium Partners
+## Struktur Berkas Utama
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```
+app/Http/Controllers/BukuController.php      CRUD buku
+app/Http/Controllers/DashboardController.php ringkasan dashboard
+app/Http/Requests/SimpanBukuRequest.php      aturan validasi tambah/edit
+app/Models/Buku.php                          model Eloquent tabel buku
+database/migrations/..._create_bukus_table.php
+database/seeders/BukuSeeder.php              data awal BK001, BK002
+resources/views/layouts/app.blade.php        layout, menu, pesan sukses/error
+resources/views/buku/                        index, create, edit, _form
+routes/web.php
+```
 
-## Contributing
+## Catatan Keamanan
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Dialog konfirmasi hapus hanya membantu pengguna agar tidak salah klik, dan bisa dilewati. Aplikasi ini belum memiliki login atau otorisasi server, jadi belum aman dipakai banyak pengguna atau dipasang di internet.
